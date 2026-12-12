@@ -1,7 +1,7 @@
 /* ===== 1. DONNÉES (localStorage) ===== */
 let initialBalance = Number(localStorage.getItem("initialBalance") || 0);
 let trades = JSON.parse(localStorage.getItem("trades") || "[]");
-let gallery = JSON.parse(localStorage.getItem("gallery") || "[]");
+let gallery = []; // les images sont dans IndexedDB (voir section 9)
 const $ = id => document.getElementById(id);
 const page = document.body.dataset.page;
 
@@ -43,9 +43,9 @@ const sum = a => a.reduce((s, t) => s + t.pnl, 0);
 
 /* ===== 3. MENU LATÉRAL (commun à toutes les pages) ===== */
 const links = [["index", "Tableau de bord"], ["ajouter", "Ajouter un trade"], ["historique", "Historique"], ["analyse", "Analyse"], ["calendrier", "Calendrier"]];
-$("side").innerHTML = `<div class="brand"><img src="assets/logo.jpg" alt="Altest"> ALT-TEST</div><div class="grp">Plateforme</div>` +
+$("side").innerHTML = `<div class="brand"><img src="assets/logo.jpg" alt="ALT-TEST"> ALT-TEST</div><div class="grp">Plateforme</div>` +
   links.map(([p, n]) => `<a href="${p}.html" class="${p === page ? "on" : ""}">${n}</a>`).join("") +
-  `<div class="foot">Altest Journal</div>`;
+  `<div class="foot">ALT-TEST Journal</div>`;
 
 /* ===== 4. TABLE DES TRADES (historique + dashboard) ===== */
 function rows(list, actions = true) {
@@ -181,6 +181,21 @@ function analyse() {
 }
 
 /* ===== 9. CALENDRIER + GALERIE ===== */
+// IndexedDB : beaucoup plus d'espace que localStorage pour les images
+const idb = new Promise((ok, no) => {
+  const r = indexedDB.open("altest", 1);
+  r.onupgradeneeded = () => r.result.createObjectStore("gallery", { keyPath: "id" });
+  r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error);
+});
+const store = (mode, fn) => idb.then(db => new Promise((ok, no) => {
+  const tx = db.transaction("gallery", mode), q = fn(tx.objectStore("gallery"));
+  tx.oncomplete = () => ok(q && q.result); tx.onerror = () => no(tx.error);
+}));
+async function loadGallery() { // déplace aussi les anciennes images de localStorage
+  for (const g of JSON.parse(localStorage.getItem("gallery") || "[]")) await store("readwrite", s => s.put(g));
+  localStorage.removeItem("gallery");
+  gallery = (await store("readonly", s => s.getAll())).sort((a, b) => b.id - a.id);
+}
 let cur = new Date();
 function calendar() {
   const y = cur.getFullYear(), m = cur.getMonth(), off = (new Date(y, m, 1).getDay() + 6) % 7;
@@ -219,17 +234,16 @@ function calendarPage() {
   $("galForm").addEventListener("submit", e => {
     e.preventDefault();
     shrink($("galImg").files[0], img => {
-      gallery.unshift({ id: Date.now(), img, tradeId: Number($("galTrade").value) || null, title: $("galTitle").value });
-      try { localStorage.setItem("gallery", JSON.stringify(gallery)); }
-      catch { gallery.shift(); return alert("Stockage plein : supprimez d'anciennes affiches."); }
-      $("galForm").reset(); drawGallery();
+      const g = { id: Date.now(), img, tradeId: Number($("galTrade").value) || null, title: $("galTitle").value };
+      store("readwrite", s => s.put(g)).then(() => { gallery.unshift(g); $("galForm").reset(); drawGallery(); })
+        .catch(() => alert("Stockage plein : supprimez d'anciennes affiches."));
     });
   });
   $("gallery").addEventListener("click", e => {
     const id = Number(e.target.dataset.gal); if (!id) return;
-    gallery = gallery.filter(g => g.id !== id); localStorage.setItem("gallery", JSON.stringify(gallery)); drawGallery();
+    store("readwrite", s => s.delete(id)).then(() => { gallery = gallery.filter(g => g.id !== id); drawGallery(); });
   });
-  calendar(); drawGallery();
+  calendar(); loadGallery().then(drawGallery);
 }
 
 /* ===== 10. DÉMARRAGE ===== */
