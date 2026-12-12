@@ -105,10 +105,10 @@ function chart(c) {
   const min = Math.min(...vals), max = Math.max(...vals), rg = max - min || 1;
   const pts = vals.map((v, i) => `${60 + i * (720 / Math.max(vals.length - 1, 1))},${220 - (v - min) / rg * 190}`).join(" ");
   const k = v => "$" + Math.round(v).toLocaleString("en-US");
-  $("chart").innerHTML = `<defs><linearGradient id="gr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient></defs>
+  $("chart").innerHTML = `<defs><linearGradient id="gr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#C6F432" stop-opacity=".22"/><stop offset="1" stop-color="#C6F432" stop-opacity="0"/></linearGradient></defs>
   <g stroke="#252528"><path d="M60 30H780M60 125H780M60 220H780"/></g>
   <g fill="#8d8d94" font-size="12"><text x="0" y="34">${k(max)}</text><text x="0" y="129">${k((max + min) / 2)}</text><text x="0" y="224">${k(min)}</text></g>
-  <polygon points="60,240 ${pts} 780,240" fill="url(#gr)"/><polyline points="${pts}" fill="none" stroke="#fff" stroke-width="2.5"/>`;
+  <polygon points="60,240 ${pts} 780,240" fill="url(#gr)"/><polyline points="${pts}" fill="none" stroke="#C6F432" stroke-width="2.5"/>`;
 }
 function saveBalance() {
   const v = $("initialBalance").value;
