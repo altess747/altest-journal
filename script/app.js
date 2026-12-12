@@ -43,9 +43,17 @@ const sum = a => a.reduce((s, t) => s + t.pnl, 0);
 
 /* ===== 3. MENU LATÉRAL (commun à toutes les pages) ===== */
 const links = [["index", "Tableau de bord"], ["ajouter", "Ajouter un trade"], ["historique", "Historique"], ["analyse", "Analyse"], ["calendrier", "Calendrier"]];
-$("side").innerHTML = `<div class="brand"><img src="assets/logo.jpg" alt="ALT-TEST"> ALT-TEST</div><div class="grp">Plateforme</div>` +
+$("side").innerHTML = `<div class="brand"><img src="assets/logo.jpg" alt="ALT-TEST"> ALT-TEST</div>
+  <button id="burger" aria-label="Menu" aria-expanded="false">☰</button>
+  <nav id="menu"><div class="grp">Plateforme</div>` +
   links.map(([p, n]) => `<a href="${p}.html" class="${p === page ? "on" : ""}">${n}</a>`).join("") +
-  `<div class="foot">ALT-TEST Journal</div>`;
+  `</nav><div class="foot">ALT-TEST Journal</div>`;
+// Menu déroulant sur téléphone
+$("burger").onclick = () => {
+  const open = $("menu").classList.toggle("open");
+  $("burger").setAttribute("aria-expanded", open);
+  $("burger").textContent = open ? "✕" : "☰";
+};
 
 /* ===== 4. TABLE DES TRADES (historique + dashboard) ===== */
 function rows(list, actions = true) {
