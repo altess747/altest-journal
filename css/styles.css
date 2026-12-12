@@ -3,8 +3,7 @@
 *{margin:0;padding:0;box-sizing:border-box}
 body{font-family:Inter,sans-serif;background:var(--bg);color:var(--text);font-size:14px}
 button,input,select,textarea{font:inherit}button{cursor:pointer}
-.shell{display:grid;grid-template-columns:250px minmax(0,1fr);min-height:100vh}
-main{padding:28px 32px;max-width:1500px;width:100%}
+.shell{grid-template-columns:minmax(0,1fr)}.v{font-size:20px}main{padding:28px 32px;max-width:1500px;width:100%;min-width:0}
 /* ===== Sidebar ===== */
 aside{background:#0c0c0d;border-right:1px solid var(--line);padding:20px 16px;position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:6px}
 .brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:17px;margin-bottom:22px}
