@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Calendrier · Altest Journal</title>
+<link rel="icon" href="assets/logo.jpg">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/styles.css">
+<script src="script/app.js" defer></script>
+</head>
+<body data-page="calendrier">
+<div class="shell">
+<aside id="side"></aside>
+<main>
+<header class="bar"><h1>Calendrier et galerie</h1><a class="btn" href="ajouter.html">+ Ajouter un trade</a></header>
+
+<section class="card" style="margin-bottom:16px"><h2>Calendrier des performances</h2><div class="sub">Résultat net par jour</div>
+<div class="nav2"><button class="btn o" id="prevM">‹</button><strong id="calendarMonth"></strong><button class="btn o" id="nextM">›</button></div>
+<div class="cal" id="calendarGrid"></div></section>
+<section class="card"><h2>Galerie de trades</h2><div class="sub">Publiez l'affiche (capture) d'un trade : ses infos s'affichent en dessous.</div>
+<form id="galForm" class="fm" style="margin-bottom:18px">
+<label>Image du trade<input type="file" id="galImg" accept="image/*" required></label>
+<label>Trade lié<select id="galTrade"></select></label>
+<label>Titre (optionnel)<input id="galTitle" placeholder="Ex: Breakout EUR/USD"></label>
+<div class="full"><button class="btn" type="submit">Publier dans la galerie</button></div></form>
+<div class="gal" id="gallery"></div></section>
+</main>
+</div>
+</body>
+</html>

@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Analyse · Altest Journal</title>
+<link rel="icon" href="assets/logo.jpg">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/styles.css">
+<script src="script/app.js" defer></script>
+</head>
+<body data-page="analyse">
+<div class="shell">
+<aside id="side"></aside>
+<main>
+<header class="bar"><h1>Analyse personnelle</h1></header>
+
+<section class="card" style="margin-bottom:16px"><h2>Principes à respecter</h2><div class="sub">Identifiez vos stratégies de trading.</div>
+<div class="tips"><div><h3>Discipline</h3><p>Respectez toujours votre plan de trading.</p></div><div><h3>Gestion du risque</h3><p>Évitez de risquer une somme excessive.</p></div><div><h3>Psychologie</h3><p>Contrôlez vos émotions pendant vos transactions.</p></div></div></section>
+<section class="row" style="grid-template-columns:repeat(auto-fit,minmax(300px,1fr))"><div class="card"><h2>Par session</h2><div class="sub">Trades · gagnants · résultat</div><div class="tw"><table style="min-width:0"><thead><tr><th>session</th><th>Trades</th><th>Réussite</th><th>Résultat</th></tr></thead><tbody id="bySession"></tbody></table></div></div><div class="card"><h2>Par stratégie</h2><div class="sub">Trades · gagnants · résultat</div><div class="tw"><table style="min-width:0"><thead><tr><th>stratégie</th><th>Trades</th><th>Réussite</th><th>Résultat</th></tr></thead><tbody id="byStrategy"></tbody></table></div></div><div class="card"><h2>Par émotion</h2><div class="sub">Trades · gagnants · résultat</div><div class="tw"><table style="min-width:0"><thead><tr><th>émotion</th><th>Trades</th><th>Réussite</th><th>Résultat</th></tr></thead><tbody id="byEmotion"></tbody></table></div></div></section>
+<section class="card"><h2>Notes et bilan personnel</h2><div class="sub">Qu'est-ce qui a bien fonctionné ? Que devez-vous améliorer ?</div>
+<textarea id="tradeNotes" placeholder="Écrivez votre bilan..."></textarea><div class="acts"><button class="btn" id="saveNotes">Enregistrer les notes</button></div></section>
+</main>
+</div>
+</body>
+</html>

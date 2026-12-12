@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tableau de bord · Altest Journal</title>
+<link rel="icon" href="assets/logo.jpg">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/styles.css">
+<script src="script/app.js" defer></script>
+</head>
+<body data-page="index">
+<div class="shell">
+<aside id="side"></aside>
+<main>
+<header class="bar"><h1>Tableau de bord</h1><a class="btn" href="ajouter.html">+ Ajouter un trade</a></header>
+
+<section class="kpis">
+<div class="card"><div class="l">Solde du compte</div><div class="v" id="balance">$0.00</div><div class="d">Capital initial + résultats</div></div>
+<div class="card"><div class="l">Profit / Perte net</div><div class="v" id="netProfit">$0.00</div><div class="d">Résultat total</div></div>
+<div class="card"><div class="l">Taux de réussite</div><div class="v" id="winRate">0%</div><div class="d" id="winDetails">0 gagnant(s) · 0 perdant(s)</div></div>
+<div class="card"><div class="l">Ratio risque / rendement</div><div class="v" id="averageRR">1:0</div><div class="d">Ratio moyen prévu</div></div>
+<div class="card"><div class="l">Nombre de trades</div><div class="v" id="totalTrades">0</div><div class="d" id="openTrades">0 position(s) ouverte(s)</div></div>
+</section>
+<section class="row r2">
+<div class="card"><h2>Courbe de capital</h2><div class="sub">Évolution de votre solde</div><svg id="chart" viewBox="0 0 800 260"></svg></div>
+<div class="col">
+<div class="card"><h2>Capital initial</h2><div class="sub">Définissez votre capital de départ.</div>
+<label>Capital ($)<input type="number" id="initialBalance" placeholder="Ex: 1000" min="0" step="0.01"></label>
+<div class="acts"><button class="btn" id="saveBalance">Enregistrer le capital</button></div></div>
+<div class="card"><h2>Statistiques de performance</h2><div class="sub">Analyse de vos résultats</div>
+<div class="mini">
+<div><b id="expectancy">$0.00</b><span>Espérance mathématique</span></div>
+<div><b id="averageWin">$0.00</b><span>Gain moyen</span></div>
+<div><b id="averageLoss">$0.00</b><span>Perte moyenne</span></div>
+<div><b id="bestTrade">$0.00</b><span>Meilleur trade</span></div>
+<div><b id="worstTrade">$0.00</b><span>Pire trade</span></div>
+<div><b id="profitFactor">0</b><span>Facteur de profit</span></div>
+</div></div></div>
+</section>
+<section class="card"><h2>Derniers trades</h2><div class="sub">Les 5 trades les plus récents</div><div class="tw"><table><thead><tr><th>Date</th><th>Paire</th><th>Direction</th><th>Entrée</th><th>Sortie</th><th>Stop Loss</th><th>Take Profit</th><th>R:R</th><th>Risque</th><th>Résultat</th><th>Statut</th><th>Actions</th></tr></thead><tbody id="recent"></tbody></table></div></section>
+</main>
+</div>
+</body>
+</html>

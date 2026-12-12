@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ajouter un trade · Altest Journal</title>
+<link rel="icon" href="assets/logo.jpg">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/styles.css">
+<script src="script/app.js" defer></script>
+</head>
+<body data-page="ajouter">
+<div class="shell">
+<aside id="side"></aside>
+<main>
+<header class="bar"><h1>Ajouter un trade</h1></header>
+
+<section class="card"><h2 id="formTitle">Nouveau trade</h2>
+<div class="sub">Le résultat ($) et le statut sont calculés automatiquement avec l'entrée, la sortie et le lot.</div>
+<form id="tradeForm"><div class="fm">
+<label>Date<input type="date" id="tradeDate" required></label>
+<label>Paire<input id="pair" placeholder="EUR/USD" required></label>
+<label>Direction<select id="direction"><option value="Buy">Achat (Buy)</option><option value="Sell">Vente (Sell)</option></select></label>
+<label>Prix d'entrée<input type="number" id="entry" step="any" required></label>
+<label>Prix de sortie (vide si ouvert)<input type="number" id="exit" step="any"></label>
+<label>Taille du lot<input type="number" id="lotSize" value="0.01" min="0" step="any"></label>
+<label>Stop Loss<input type="number" id="stopLoss" step="any"></label>
+<label>Take Profit<input type="number" id="takeProfit" step="any"></label>
+<label>Risque (%)<input type="number" id="risk" value="1" min="0" step="any"></label>
+<label>Unité de temps<select id="timeframe"><option>M1</option><option>M5</option><option>M15</option><option>M30</option><option selected>H1</option><option>H4</option><option>D1</option></select></label>
+<label>Session<select id="session"><option>Londres</option><option>New York</option><option>Asie</option><option>Sydney</option></select></label>
+<label>Émotion ressentie<select id="emotion"><option>Calme</option><option>Confiant</option><option>Patient</option><option>Peureux</option><option>Stressé</option><option>Avide</option><option>Revanche</option></select></label>
+<label class="full">Stratégie utilisée<input id="strategy" placeholder="Breakout, Pullback..."></label>
+<label class="full">Résultat manuel ($), optionnel (pour les paires non reconnues ou si le courtier affiche un autre montant)<input type="number" id="pnlManual" step="any"></label>
+<div class="preview"><div class="l">Résultat estimé<b id="pvPnl">—</b></div><div class="l">Ratio R:R<b id="pvRR">—</b></div><div class="l">Statut<b id="pvStatus">—</b></div></div>
+</div>
+<div class="acts"><button type="submit" class="btn" id="saveTrade">Enregistrer le trade</button><a class="btn o" href="historique.html">Annuler</a></div>
+</form></section>
+</main>
+</div>
+</body>
+</html>

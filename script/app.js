@@ -1,0 +1,244 @@
+/* ===== 1. DONNÉES (localStorage) ===== */
+let initialBalance = Number(localStorage.getItem("initialBalance") || 0);
+let trades = JSON.parse(localStorage.getItem("trades") || "[]");
+let gallery = JSON.parse(localStorage.getItem("gallery") || "[]");
+const $ = id => document.getElementById(id);
+const page = document.body.dataset.page;
+
+function save() {
+  localStorage.setItem("initialBalance", initialBalance);
+  localStorage.setItem("trades", JSON.stringify(trades));
+}
+const money = v => new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(v);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;" })[c]);
+const today = () => new Date().toISOString().slice(0, 10);
+const day = d => new Date(d + "T00:00:00");
+
+/* ===== 2. CALCULS AUTOMATIQUES ===== */
+// Résultat en $ selon paire, direction, entrée, sortie et lot. Retourne null si la paire n'est pas reconnue.
+function calcPnl(pair, dir, entry, exit, lot) {
+  entry = +entry; exit = +exit; lot = +lot;
+  if (!entry || !exit || !lot) return null;
+  const p = pair.toUpperCase().replace(/[^A-Z]/g, "");
+  const diff = (exit - entry) * (dir === "Sell" ? -1 : 1);
+  let size = 100000;                                   // forex : 1 lot = 100 000
+  if (p.startsWith("XAU")) size = 100;                 // or : 100 oz
+  else if (p.startsWith("XAG")) size = 5000;           // argent
+  else if (p.startsWith("BTC") || p.startsWith("ETH")) size = 1;
+  else if (p.length !== 6) return null;
+  if (p.endsWith("USD")) return diff * size * lot;     // ex: EUR/USD, XAU/USD
+  if (p.startsWith("USD")) return diff * size * lot / exit; // ex: USD/JPY
+  return null;                                         // croisées (GBP/JPY...) : résultat manuel
+}
+function statusOf(exit, pnl) {
+  if (!exit && pnl === 0) return "Ouvert";
+  return pnl > 0 ? "Gagnant" : pnl < 0 ? "Perdant" : "Break-even";
+}
+function rr(t) {
+  const e = +t.entry, r = Math.abs(e - +t.stopLoss);
+  return e && r && t.takeProfit ? Math.abs(+t.takeProfit - e) / r : null;
+}
+const closed = () => trades.filter(t => t.status !== "Ouvert");
+const sum = a => a.reduce((s, t) => s + t.pnl, 0);
+
+/* ===== 3. MENU LATÉRAL (commun à toutes les pages) ===== */
+const links = [["index", "Tableau de bord"], ["ajouter", "Ajouter un trade"], ["historique", "Historique"], ["analyse", "Analyse"], ["calendrier", "Calendrier"]];
+$("side").innerHTML = `<div class="brand"><img src="assets/logo.jpg" alt="Altest"> ALT-TEST</div><div class="grp">Plateforme</div>` +
+  links.map(([p, n]) => `<a href="${p}.html" class="${p === page ? "on" : ""}">${n}</a>`).join("") +
+  `<div class="foot">Altest Journal</div>`;
+
+/* ===== 4. TABLE DES TRADES (historique + dashboard) ===== */
+function rows(list, actions = true) {
+  if (!list.length) return `<tr><td colspan="12" class="empty">Aucun trade trouvé.</td></tr>`;
+  return list.map(t => `<tr>
+    <td>${day(t.date).toLocaleDateString("fr-FR")}</td><td><b>${esc(t.pair)}</b></td>
+    <td class="${t.direction === "Buy" ? "buy" : "sell"}">${t.direction}</td>
+    <td>${esc(t.entry) || "—"}</td><td>${esc(t.exit) || "—"}</td><td>${esc(t.stopLoss) || "—"}</td><td>${esc(t.takeProfit) || "—"}</td>
+    <td>${rr(t) ? "1:" + rr(t).toFixed(1) : "—"}</td><td>${t.risk}%</td>
+    <td class="${t.pnl >= 0 ? "positive" : "negative"}">${money(t.pnl)}</td>
+    <td><span class="status ${t.status}">${t.status}</span></td>
+    <td>${actions ? `<button data-act="edit" data-id="${t.id}">Modifier</button><button data-act="del" data-id="${t.id}">Supprimer</button>` : ""}</td></tr>`).join("");
+}
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-act]"); if (!b) return;
+  const id = Number(b.dataset.id);
+  if (b.dataset.act === "edit") location.href = "ajouter.html?edit=" + id;
+  if (b.dataset.act === "del" && confirm("Voulez-vous vraiment supprimer ce trade ?")) {
+    trades = trades.filter(t => t.id !== id); save(); init();
+  }
+});
+
+/* ===== 5. TABLEAU DE BORD ===== */
+function dashboard() {
+  const c = closed(), w = c.filter(t => t.pnl > 0), l = c.filter(t => t.pnl < 0);
+  const net = sum(c), gp = sum(w), gl = Math.abs(sum(l));
+  const rrs = trades.map(rr).filter(Boolean);
+  const set = (id, v) => $(id).textContent = v;
+  set("balance", money(initialBalance + net));
+  set("netProfit", money(net)); $("netProfit").className = "v " + (net >= 0 ? "green" : "red");
+  set("winRate", (c.length ? w.length / c.length * 100 : 0).toFixed(1) + "%");
+  set("winDetails", `${w.length} gagnant(s) · ${l.length} perdant(s)`);
+  set("averageRR", "1:" + (rrs.length ? rrs.reduce((a, b) => a + b) / rrs.length : 0).toFixed(1));
+  set("totalTrades", trades.length);
+  set("openTrades", trades.length - c.length + " position(s) ouverte(s)");
+  set("expectancy", money(c.length ? net / c.length : 0));
+  set("averageWin", money(w.length ? gp / w.length : 0));
+  set("averageLoss", money(l.length ? -gl / l.length : 0));
+  set("bestTrade", money(c.length ? Math.max(...c.map(t => t.pnl)) : 0));
+  set("worstTrade", money(c.length ? Math.min(...c.map(t => t.pnl)) : 0));
+  set("profitFactor", gl ? (gp / gl).toFixed(2) : gp ? "∞" : "0");
+  $("initialBalance").value = initialBalance || "";
+  $("recent").innerHTML = rows([...trades].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 5), false);
+  chart(c);
+}
+function chart(c) {
+  let bal = initialBalance; const vals = [bal];
+  [...c].sort((a, b) => a.date.localeCompare(b.date)).forEach(t => vals.push(bal += t.pnl));
+  const min = Math.min(...vals), max = Math.max(...vals), rg = max - min || 1;
+  const pts = vals.map((v, i) => `${60 + i * (720 / Math.max(vals.length - 1, 1))},${220 - (v - min) / rg * 190}`).join(" ");
+  const k = v => "$" + Math.round(v).toLocaleString("en-US");
+  $("chart").innerHTML = `<defs><linearGradient id="gr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient></defs>
+  <g stroke="#252528"><path d="M60 30H780M60 125H780M60 220H780"/></g>
+  <g fill="#8d8d94" font-size="12"><text x="0" y="34">${k(max)}</text><text x="0" y="129">${k((max + min) / 2)}</text><text x="0" y="224">${k(min)}</text></g>
+  <polygon points="60,240 ${pts} 780,240" fill="url(#gr)"/><polyline points="${pts}" fill="none" stroke="#fff" stroke-width="2.5"/>`;
+}
+function saveBalance() {
+  const v = $("initialBalance").value;
+  if (v.trim() === "" || +v < 0) return alert("Veuillez entrer un capital valide.");
+  initialBalance = +v; save(); dashboard();
+}
+
+/* ===== 6. AJOUTER / MODIFIER UN TRADE ===== */
+const F = ["tradeDate", "pair", "direction", "entry", "exit", "lotSize", "stopLoss", "takeProfit", "risk", "timeframe", "session", "emotion", "strategy", "pnlManual"];
+const editId = Number(new URLSearchParams(location.search).get("edit")) || null;
+function compute() {
+  const manual = $("pnlManual").value;
+  const exit = $("exit").value;
+  let pnl = manual !== "" ? +manual : exit ? calcPnl($("pair").value, $("direction").value, $("entry").value, exit, $("lotSize").value) : 0;
+  return { pnl, exit };
+}
+function preview() {
+  const { pnl, exit } = compute();
+  $("pvPnl").textContent = pnl === null ? "Paire non reconnue" : money(pnl);
+  $("pvStatus").textContent = pnl === null ? "—" : statusOf(exit, pnl);
+  const r = rr({ entry: $("entry").value, stopLoss: $("stopLoss").value, takeProfit: $("takeProfit").value });
+  $("pvRR").textContent = r ? "1:" + r.toFixed(1) : "—";
+}
+function formPage() {
+  $("tradeDate").value = today();
+  const t = trades.find(x => x.id === editId);
+  if (t) {
+    F.forEach(f => { const k = { tradeDate: "date", direction: "direction" }[f] || f; if (f !== "pnlManual") $(f).value = t[k] ?? ""; });
+    $("formTitle").textContent = "Modifier le trade"; $("saveTrade").textContent = "Enregistrer les modifications";
+  }
+  $("tradeForm").addEventListener("input", preview); preview();
+  $("tradeForm").addEventListener("submit", e => {
+    e.preventDefault();
+    const { pnl, exit } = compute();
+    if (pnl === null) return alert("Paire non reconnue pour le calcul automatique : entrez le résultat manuel ($).");
+    const trade = {
+      id: editId || Date.now(), date: $("tradeDate").value, pair: $("pair").value.toUpperCase(), direction: $("direction").value,
+      entry: $("entry").value, exit, stopLoss: $("stopLoss").value, takeProfit: $("takeProfit").value,
+      risk: +$("risk").value, lotSize: +$("lotSize").value, pnl: Math.round(pnl * 100) / 100, status: statusOf(exit, pnl),
+      timeframe: $("timeframe").value, session: $("session").value, emotion: $("emotion").value, strategy: $("strategy").value
+    };
+    trades = editId ? trades.map(x => x.id === editId ? trade : x) : [...trades, trade];
+    save(); location.href = "historique.html";
+  });
+}
+
+/* ===== 7. HISTORIQUE (filtres + export) ===== */
+function history() {
+  const draw = () => {
+    const s = $("searchTrade").value.toLowerCase(), st = $("filterStatus").value, p = $("filterPeriod").value;
+    $("tradeTable").innerHTML = rows(trades.filter(t => {
+      const age = (new Date() - day(t.date)) / 864e5;
+      return t.pair.toLowerCase().includes(s) && (!st || t.status === st) && (p === "all" || (age >= 0 && age <= +p));
+    }).sort((a, b) => b.date.localeCompare(a.date)));
+  };
+  ["searchTrade", "filterStatus", "filterPeriod"].forEach(i => $(i).addEventListener("input", draw)); draw();
+  $("exportCSV").onclick = () => {
+    if (!trades.length) return alert("Aucun trade à exporter.");
+    const h = ["Date", "Paire", "Direction", "Entrée", "Sortie", "Stop Loss", "Take Profit", "Risque", "Résultat", "Statut"];
+    const r = trades.map(t => [t.date, t.pair, t.direction, t.entry, t.exit, t.stopLoss, t.takeProfit, t.risk, t.pnl, t.status]);
+    const csv = [h, ...r].map(x => x.map(v => `"${String(v ?? "").replace(/"/g, '""')}"`).join(";")).join("\n");
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" }));
+    a.download = "altest-journal.csv"; a.click();
+  };
+}
+
+/* ===== 8. ANALYSE ===== */
+function analyse() {
+  const by = (key, id) => {
+    const m = {};
+    closed().forEach(t => { const k = t[key] || "—"; (m[k] ||= []).push(t); });
+    $(id).innerHTML = Object.entries(m).map(([k, a]) => `<tr><td>${esc(k)}</td><td>${a.length}</td><td>${Math.round(a.filter(t => t.pnl > 0).length / a.length * 100)}%</td><td class="${sum(a) >= 0 ? "positive" : "negative"}">${money(sum(a))}</td></tr>`).join("") || `<tr><td colspan="4" class="empty">Aucune donnée.</td></tr>`;
+  };
+  by("session", "bySession"); by("strategy", "byStrategy"); by("emotion", "byEmotion");
+  $("tradeNotes").value = localStorage.getItem("tradingNotes") || "";
+  $("saveNotes").onclick = () => { localStorage.setItem("tradingNotes", $("tradeNotes").value); alert("Notes enregistrées !"); };
+}
+
+/* ===== 9. CALENDRIER + GALERIE ===== */
+let cur = new Date();
+function calendar() {
+  const y = cur.getFullYear(), m = cur.getMonth(), off = (new Date(y, m, 1).getDay() + 6) % 7;
+  $("calendarMonth").textContent = cur.toLocaleDateString("fr-FR", { month: "long", year: "numeric" });
+  let h = ["L", "M", "M", "J", "V", "S", "D"].map(d => `<b>${d}</b>`).join("") + `<i class="n"></i>`.repeat(off);
+  for (let d = 1; d <= new Date(y, m + 1, 0).getDate(); d++) {
+    const key = `${y}-${String(m + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+    const dt = closed().filter(t => t.date === key), p = sum(dt);
+    h += `<i class="${dt.length ? (p > 0 ? "g" : p < 0 ? "r" : "") : ""}"><span>${d}</span>${dt.length ? `<span>${money(p)}</span>` : ""}</i>`;
+  }
+  $("calendarGrid").innerHTML = h;
+}
+function shrink(file, cb) { // réduit l'image pour ne pas remplir le stockage
+  const r = new FileReader();
+  r.onload = () => { const im = new Image(); im.onload = () => {
+    const k = Math.min(1, 900 / im.width), c = document.createElement("canvas");
+    c.width = im.width * k; c.height = im.height * k; c.getContext("2d").drawImage(im, 0, 0, c.width, c.height);
+    cb(c.toDataURL("image/jpeg", .7)); }; im.src = r.result; };
+  r.readAsDataURL(file);
+}
+function drawGallery() {
+  $("gallery").innerHTML = gallery.map(g => {
+    const t = trades.find(x => x.id === g.tradeId);
+    const info = t ? `<div class="info"><span>Paire : <b>${esc(t.pair)}</b></span><span>Direction : <b class="${t.direction === "Buy" ? "buy" : "sell"}">${t.direction}</b></span>
+      <span>Entrée : <b>${esc(t.entry) || "—"}</b></span><span>Sortie : <b>${esc(t.exit) || "—"}</b></span>
+      <span>SL : <b>${esc(t.stopLoss) || "—"}</b></span><span>TP : <b>${esc(t.takeProfit) || "—"}</b></span>
+      <span>Résultat : <b class="${t.pnl >= 0 ? "positive" : "negative"}">${money(t.pnl)}</b></span><span>Date : <b>${day(t.date).toLocaleDateString("fr-FR")}</b></span></div>` : "";
+    return `<div class="post"><img src="${g.img}" alt=""><div><h3>${esc(g.title || (t ? t.pair : "Trade"))}</h3>${info}<p style="margin-top:10px"><button class="btn o" data-gal="${g.id}">Supprimer</button></p></div></div>`;
+  }).join("") || `<p class="empty">Aucune affiche publiée.</p>`;
+}
+function calendarPage() {
+  $("prevM").onclick = () => { cur.setMonth(cur.getMonth() - 1); calendar(); };
+  $("nextM").onclick = () => { cur.setMonth(cur.getMonth() + 1); calendar(); };
+  $("galTrade").innerHTML = `<option value="">Aucun</option>` + [...trades].sort((a, b) => b.date.localeCompare(a.date))
+    .map(t => `<option value="${t.id}">${esc(t.pair)} · ${t.date} · ${t.direction}</option>`).join("");
+  $("galForm").addEventListener("submit", e => {
+    e.preventDefault();
+    shrink($("galImg").files[0], img => {
+      gallery.unshift({ id: Date.now(), img, tradeId: Number($("galTrade").value) || null, title: $("galTitle").value });
+      try { localStorage.setItem("gallery", JSON.stringify(gallery)); }
+      catch { gallery.shift(); return alert("Stockage plein : supprimez d'anciennes affiches."); }
+      $("galForm").reset(); drawGallery();
+    });
+  });
+  $("gallery").addEventListener("click", e => {
+    const id = Number(e.target.dataset.gal); if (!id) return;
+    gallery = gallery.filter(g => g.id !== id); localStorage.setItem("gallery", JSON.stringify(gallery)); drawGallery();
+  });
+  calendar(); drawGallery();
+}
+
+/* ===== 10. DÉMARRAGE ===== */
+function init() {
+  if (page === "index") dashboard();
+  if (page === "historique") history();
+  if (page === "analyse") analyse();
+}
+if (page === "index") $("saveBalance").onclick = saveBalance;
+if (page === "ajouter") formPage();
+if (page === "calendrier") calendarPage();
+init();
