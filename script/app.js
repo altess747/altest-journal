@@ -67,7 +67,7 @@ document.addEventListener("click", e => {
 addEventListener("pageshow", () => document.body.classList.remove("leaving"));
 
 /* ===== 3. MENU LATÉRAL (commun à toutes les pages) ===== */
-const links = [["index", "Tableau de bord"], ["ajouter", "Ajouter un trade"], ["historique", "Historique"], ["analyse", "Analyse"], ["calendrier", "Calendrier"]];
+const links = [["index", "Tableau de bord"], ["ajouter", "Ajouter un trade"], ["historique", "Historique"], ["analyse", "Analyse"], ["calendrier", "Calendrier"], ["rr", "Tableau R:R"]];
 $("side").innerHTML = `<div class="brand"><img src="assets/logo.jpg" alt="ALT-TEST"> ALT-TEST</div>
   <button id="burger" aria-label="Menu" aria-expanded="false">☰</button>
   <nav id="menu"><div class="grp">Plateforme</div>` +
@@ -247,6 +247,58 @@ function analyse() {
   $("saveNotes").onclick = () => { localStorage.setItem("tradingNotes", $("tradeNotes").value); alert("Notes enregistrées !"); };
 }
 
+/* ===== 8 bis. TABLEAU R:R ===== */
+const pct = v => (v * 100).toFixed(1) + "%";
+const breakEven = rr => 1 / (1 + rr);                       // taux minimum pour être rentable
+const expect = (rr, wr) => wr * rr - (1 - wr);              // gain moyen par trade, en R
+function rrPage() {
+  const c = closed(), wins = c.filter(t => t.pnl > 0);
+  const myWR = c.length ? wins.length / c.length : null;
+  // R:R réel : gain moyen en R ÷ perte moyenne en R (sinon le R:R prévu)
+  const rw = c.map(rMult).filter(r => r > 0), rl = c.map(rMult).filter(r => r < 0);
+  const planned = trades.map(rr).filter(Boolean);
+  let myRR = rw.length && rl.length ? (rw.reduce((a, b) => a + b) / rw.length) / Math.abs(rl.reduce((a, b) => a + b) / rl.length)
+    : planned.length ? planned.reduce((a, b) => a + b) / planned.length : null;
+
+  $("myWR").textContent = myWR === null ? "Pas de trade" : pct(myWR);
+  $("myRR").textContent = myRR ? "1:" + myRR.toFixed(2) : "—";
+  $("myNeed").textContent = myRR ? pct(breakEven(myRR)) : "—";
+  const v = $("myVerdict");
+  if (myWR === null || !myRR) { v.textContent = "Ajoute des trades avec SL"; v.className = ""; }
+  else {
+    const d = myWR - breakEven(myRR);
+    v.textContent = Math.abs(d) < 0.001 ? "À l'équilibre" : d > 0 ? "Rentable ✓" : "Pas encore rentable ✗";
+    v.className = Math.abs(d) < 0.001 ? "" : d > 0 ? "positive" : "negative";
+  }
+
+  const list = [0.5, 1, 1.5, 2, 2.5, 3, 4, 5];
+  const near = myRR ? list.reduce((a, b) => Math.abs(b - myRR) < Math.abs(a - myRR) ? b : a) : null;
+  $("rrTable").innerHTML = list.map((r, i) => {
+    const be = breakEven(r), goal = Math.min(be + 0.10, 0.95), e = expect(r, goal);
+    const d = myWR === null ? null : myWR - be;
+    const mine = d === null ? "—" : Math.abs(d) < 0.001 ? `<span class="status">À l'équilibre</span>`
+      : d > 0 ? `<span class="status Gagnant">Rentable</span>` : `<span class="status Perdant">Pas rentable</span>`;
+    return `<tr style="--i:${i}" class="${r === near ? "hl" : ""}"><td><b>1:${r}</b></td><td>${pct(be)}</td><td class="positive">${pct(goal)}</td>
+      <td>${fmtR(e)}</td><td>${fmtR(e * 100)}</td><td>${mine}</td></tr>`;
+  }).join("");
+
+  const calc = () => {
+    const r = +$("cRR").value, wr = +$("cWR").value / 100, risk = +$("cRisk").value, n = +$("cN").value;
+    if (!r || r <= 0) return;
+    const e = expect(r, wr), total = e * risk * n;
+    $("cNeed").textContent = pct(breakEven(r));
+    $("cExp").textContent = fmtR(e);
+    $("cTotal").textContent = (total > 0 ? "+" : "") + total.toFixed(1) + " %";
+    $("cTotal").className = total >= 0 ? "positive" : "negative";
+    $("cVerdict").textContent = e > 0 ? "Rentable ✓" : e < 0 ? "Perdante ✗" : "À l'équilibre";
+    $("cVerdict").className = e > 0 ? "positive" : e < 0 ? "negative" : "";
+  };
+  ["cRR", "cWR", "cRisk", "cN"].forEach(id => $(id).addEventListener("input", calc));
+  if (myRR) $("cRR").value = myRR.toFixed(1);
+  if (myWR !== null) $("cWR").value = Math.round(myWR * 100);
+  calc();
+}
+
 /* ===== 9. CALENDRIER + GALERIE ===== */
 // IndexedDB : beaucoup plus d'espace que localStorage pour les images
 const idb = new Promise((ok, no) => {
@@ -328,4 +380,5 @@ function init() {
 if (page === "index") $("saveBalance").onclick = saveBalance;
 if (page === "ajouter") formPage();
 if (page === "calendrier") calendarPage();
+if (page === "rr") rrPage();
 init();

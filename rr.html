@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tableau R:R · ALT-TEST Journal</title>
+<link rel="icon" href="assets/icon-192.png">
+<link rel="apple-touch-icon" href="assets/icon-180.png">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0B0B0C">
+<meta name="apple-mobile-web-app-title" content="ALT-TEST">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/styles.css">
+<script src="script/app.js" defer></script>
+<body data-page="rr">
+<div class="shell">
+<aside id="side"></aside>
+<main>
+<header class="bar"><h1>Tableau risque / rendement</h1><a class="btn" href="ajouter.html">+ Ajouter un trade</a></header>
+
+<section class="card" style="margin-bottom:16px"><h2>Ma situation</h2><div class="sub">Calculé avec tes trades clôturés.</div>
+<div class="mini mine">
+<div><b id="myWR">—</b><span>Mon taux de réussite</span></div>
+<div><b id="myRR">—</b><span>Mon R:R réel (gain moyen ÷ perte moyenne)</span></div>
+<div><b id="myNeed">—</b><span>Taux minimum pour ce R:R</span></div>
+<div><b id="myVerdict">—</b><span>Verdict</span></div>
+</div></section>
+
+<section class="card" style="margin-bottom:16px"><h2>Taux de réussite qu'il faut pour être rentable</h2>
+<div class="sub">Seuil = 1 ÷ (1 + R:R). En dessous du seuil tu perds de l'argent, au-dessus tu en gagnes. L'objectif garde 10 points de marge pour couvrir le spread, les commissions et les mauvaises séries.</div>
+<div class="tw"><table class="rrt"><thead><tr><th>R:R</th><th>Seuil minimum</th><th>Objectif conseillé</th><th>Gain par trade à l'objectif</th><th>Sur 100 trades à l'objectif</th><th>Avec mon taux actuel</th></tr></thead><tbody id="rrTable"></tbody></table></div>
+<div class="legend"><span class="hl"></span> Ligne la plus proche de ton R:R réel</div></section>
+
+<section class="card"><h2>Calculatrice</h2><div class="sub">Teste un R:R et un taux de réussite pour voir si la stratégie est rentable.</div>
+<div class="fm">
+<label>R:R visé (1:…)<input type="number" id="cRR" value="2" min="0.1" step="0.1"></label>
+<label>Taux de réussite (%)<input type="number" id="cWR" value="40" min="0" max="100" step="1"></label>
+<label>Risque par trade (%)<input type="number" id="cRisk" value="1" min="0" step="0.1"></label>
+<label>Nombre de trades<input type="number" id="cN" value="100" min="1" step="1"></label>
+<div class="preview">
+<div class="l">Seuil minimum<b id="cNeed">—</b></div>
+<div class="l">Espérance par trade<b id="cExp">—</b></div>
+<div class="l">Résultat estimé sur le capital<b id="cTotal">—</b></div>
+<div class="l">Verdict<b id="cVerdict">—</b></div>
+</div></div>
+<p class="note">Estimation sans intérêts composés : (espérance en R) × (risque %) × (nombre de trades). Les vrais résultats varient selon les séries de gains et de pertes.</p></section>
+</main>
+</div>
+</body>
+</html>
