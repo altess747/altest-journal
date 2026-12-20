@@ -66,6 +66,42 @@ td button{background:none;border:1px solid var(--line);color:var(--text);border-
 .shell{grid-template-columns:minmax(0,1fr)}main{padding:18px}
 aside{position:sticky;top:0;z-index:10;height:auto;flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:space-between;border-right:0;border-bottom:1px solid var(--line);padding:10px 16px}
 .brand{margin:0}#burger{display:block}
-#menu{display:none;width:100%;padding-top:10px}#menu.open{display:flex}
+#menu{width:100%;max-height:0;overflow:hidden;opacity:0;transition:max-height .4s cubic-bezier(.2,.8,.2,1),opacity .3s,padding .3s}#menu.open{max-height:420px;opacity:1;padding-top:10px}
+#menu a{transform:translateX(-14px);opacity:0;transition:transform .35s cubic-bezier(.2,.8,.2,1),opacity .35s;transition-delay:calc(var(--i,0)*45ms)}#menu.open a{transform:none;opacity:1}
 .grp,.foot{display:none}
 .kpis{grid-template-columns:1fr 1fr}.fm{grid-template-columns:1fr}.v{font-size:20px}}
+
+/* ===== Animations (effets de glissement) ===== */
+:root{--ease:cubic-bezier(.2,.8,.2,1)}
+@keyframes slideUp{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:none}}
+@keyframes slideRight{from{opacity:0;transform:translateX(-18px)}to{opacity:1;transform:none}}
+@keyframes slideFromRight{from{opacity:0;transform:translateX(40px)}to{opacity:1;transform:none}}
+@keyframes slideFromLeft{from{opacity:0;transform:translateX(-40px)}to{opacity:1;transform:none}}
+/* Barre latérale qui glisse depuis la gauche, liens un par un */
+@media(min-width:801px){
+aside{animation:slideRight .5s var(--ease) backwards}
+#menu a{animation:slideRight .45s var(--ease) backwards;animation-delay:calc(.15s + var(--i,0)*60ms)}}
+/* Blocs de la page qui montent les uns après les autres */
+main>*{animation:slideUp .6s var(--ease) backwards}
+main>*:nth-child(2){animation-delay:.08s}main>*:nth-child(3){animation-delay:.16s}main>*:nth-child(4){animation-delay:.24s}main>*:nth-child(5){animation-delay:.32s}
+.kpis>.card,.row>*,.tips>div{animation:slideUp .55s var(--ease) backwards}
+.kpis>.card:nth-child(2),.row>*:nth-child(2),.tips>div:nth-child(2){animation-delay:.14s}
+.kpis>.card:nth-child(3),.row>*:nth-child(3),.tips>div:nth-child(3){animation-delay:.2s}
+.kpis>.card:nth-child(4){animation-delay:.26s}.kpis>.card:nth-child(5){animation-delay:.32s}
+/* Lignes du tableau qui glissent depuis la gauche */
+tbody tr{animation:slideRight .4s var(--ease) backwards;animation-delay:calc(var(--i,0)*35ms)}
+/* Calendrier : glisse dans le sens du mois choisi */
+.cal.from-r{animation:slideFromRight .4s var(--ease)}.cal.from-l{animation:slideFromLeft .4s var(--ease)}
+/* Galerie */
+.post{animation:slideUp .5s var(--ease) backwards;transition:transform .25s var(--ease),border-color .25s}
+.post:hover{transform:translateY(-4px);border-color:var(--accent)}
+/* Cartes et boutons */
+.card{transition:transform .25s var(--ease),border-color .25s}
+.kpis>.card:hover{transform:translateY(-3px);border-color:#3a3a40}
+.btn{transition:transform .2s var(--ease),opacity .2s,border-color .2s,color .2s}.btn:active{transform:scale(.97)}
+aside a{transition:color .2s,background .2s,transform .2s var(--ease)}aside a:hover{transform:translateX(4px)}
+/* Sortie de page : le contenu glisse vers le haut et s'efface */
+main{transition:opacity .23s,transform .23s var(--ease)}
+body.leaving main{opacity:0;transform:translateY(-12px)}
+/* Respecte le réglage "réduire les animations" du téléphone / PC */
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}

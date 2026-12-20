@@ -19,7 +19,7 @@ const day = d => new Date(d + "T00:00:00");
 function calcPnl(pair, dir, entry, exit, lot) {
   entry = +entry; exit = +exit; lot = +lot;
   if (!entry || !exit || !lot) return null;
-  const p = pair.toUpperCase().replace(/[^A-Z]/g, "");
+  const p = pair.toUpperCase().replace(/[^A-Z]/g, "").replace(/USD[TC]$/, "USD"); // BTC/USDT -> BTCUSD
   const diff = (exit - entry) * (dir === "Sell" ? -1 : 1);
   let size = 100000;                                   // forex : 1 lot = 100 000
   if (p.startsWith("XAU")) size = 100;                 // or : 100 oz
@@ -38,15 +38,40 @@ function rr(t) {
   const e = +t.entry, r = Math.abs(e - +t.stopLoss);
   return e && r && t.takeProfit ? Math.abs(+t.takeProfit - e) / r : null;
 }
+// Résultat en R : gain/perte divisé par la distance entrée → stop loss
+function rMult(t) {
+  const e = +t.entry, x = +t.exit, risk = Math.abs(e - +t.stopLoss);
+  if (!e || !x || !t.stopLoss || !risk) return null;
+  return (x - e) * (t.direction === "Sell" ? -1 : 1) / risk;
+}
+const fmtR = r => {
+  if (r === null) return "—";
+  r = Math.round(r * 100) / 100 || 0; // évite "-0.00R"
+  return (r > 0 ? "+" : "") + r.toFixed(2) + "R";
+};
 const closed = () => trades.filter(t => t.status !== "Ouvert");
 const sum = a => a.reduce((s, t) => s + t.pnl, 0);
+
+/* ===== ANIMATION : changement de page en glissant ===== */
+function go(url) {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return (location.href = url);
+  document.body.classList.add("leaving");
+  setTimeout(() => (location.href = url), 230);
+}
+document.addEventListener("click", e => {
+  const a = e.target.closest("a[href$='.html']");
+  if (!a || e.ctrlKey || e.metaKey || e.shiftKey || a.target) return;
+  e.preventDefault(); go(a.getAttribute("href"));
+});
+// Retour arrière du navigateur : on réaffiche la page
+addEventListener("pageshow", () => document.body.classList.remove("leaving"));
 
 /* ===== 3. MENU LATÉRAL (commun à toutes les pages) ===== */
 const links = [["index", "Tableau de bord"], ["ajouter", "Ajouter un trade"], ["historique", "Historique"], ["analyse", "Analyse"], ["calendrier", "Calendrier"]];
 $("side").innerHTML = `<div class="brand"><img src="assets/logo.jpg" alt="ALT-TEST"> ALT-TEST</div>
   <button id="burger" aria-label="Menu" aria-expanded="false">☰</button>
   <nav id="menu"><div class="grp">Plateforme</div>` +
-  links.map(([p, n]) => `<a href="${p}.html" class="${p === page ? "on" : ""}">${n}</a>`).join("") +
+  links.map(([p, n], i) => `<a href="${p}.html" class="${p === page ? "on" : ""}" style="--i:${i}">${n}</a>`).join("") +
   `</nav><div class="foot">ALT-TEST Journal</div>`;
 // Menu déroulant sur téléphone
 $("burger").onclick = () => {
@@ -57,20 +82,21 @@ $("burger").onclick = () => {
 
 /* ===== 4. TABLE DES TRADES (historique + dashboard) ===== */
 function rows(list, actions = true) {
-  if (!list.length) return `<tr><td colspan="12" class="empty">Aucun trade trouvé.</td></tr>`;
-  return list.map(t => `<tr>
+  if (!list.length) return `<tr><td colspan="13" class="empty">Aucun trade trouvé.</td></tr>`;
+  return list.map((t, i) => `<tr style="--i:${Math.min(i, 12)}">
     <td>${day(t.date).toLocaleDateString("fr-FR")}</td><td><b>${esc(t.pair)}</b></td>
     <td class="${t.direction === "Buy" ? "buy" : "sell"}">${t.direction}</td>
     <td>${esc(t.entry) || "—"}</td><td>${esc(t.exit) || "—"}</td><td>${esc(t.stopLoss) || "—"}</td><td>${esc(t.takeProfit) || "—"}</td>
     <td>${rr(t) ? "1:" + rr(t).toFixed(1) : "—"}</td><td>${t.risk}%</td>
     <td class="${t.pnl >= 0 ? "positive" : "negative"}">${money(t.pnl)}</td>
+    <td class="${rMult(t) > 0 ? "positive" : rMult(t) < 0 ? "negative" : ""}">${fmtR(rMult(t))}</td>
     <td><span class="status ${t.status}">${t.status}</span></td>
     <td>${actions ? `<button data-act="edit" data-id="${t.id}">Modifier</button><button data-act="del" data-id="${t.id}">Supprimer</button>` : ""}</td></tr>`).join("");
 }
 document.addEventListener("click", e => {
   const b = e.target.closest("[data-act]"); if (!b) return;
   const id = Number(b.dataset.id);
-  if (b.dataset.act === "edit") location.href = "ajouter.html?edit=" + id;
+  if (b.dataset.act === "edit") go("ajouter.html?edit=" + id);
   if (b.dataset.act === "del" && confirm("Voulez-vous vraiment supprimer ce trade ?")) {
     trades = trades.filter(t => t.id !== id); save(); init();
   }
@@ -94,6 +120,9 @@ function dashboard() {
   set("averageLoss", money(l.length ? -gl / l.length : 0));
   set("bestTrade", money(c.length ? Math.max(...c.map(t => t.pnl)) : 0));
   set("worstTrade", money(c.length ? Math.min(...c.map(t => t.pnl)) : 0));
+  const rs = c.map(rMult).filter(r => r !== null);
+  set("avgR", fmtR(rs.length ? rs.reduce((a, b) => a + b) / rs.length : null));
+  set("totalR", fmtR(rs.length ? rs.reduce((a, b) => a + b) : null));
   set("profitFactor", gl ? (gp / gl).toFixed(2) : gp ? "∞" : "0");
   $("initialBalance").value = initialBalance || "";
   $("recent").innerHTML = rows([...trades].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 5), false);
@@ -118,12 +147,13 @@ function saveBalance() {
 
 /* ===== 6. AJOUTER / MODIFIER UN TRADE ===== */
 const F = ["tradeDate", "pair", "direction", "entry", "exit", "lotSize", "stopLoss", "takeProfit", "risk", "timeframe", "session", "emotion", "strategy", "pnlManual"];
-const editId = Number(new URLSearchParams(location.search).get("edit")) || null;
+const askedId = Number(new URLSearchParams(location.search).get("edit")) || null;
+const editId = trades.some(t => t.id === askedId) ? askedId : null; // trade introuvable = nouveau trade
 function compute() {
   const manual = $("pnlManual").value;
   const exit = $("exit").value;
   let pnl = manual !== "" ? +manual : exit ? calcPnl($("pair").value, $("direction").value, $("entry").value, exit, $("lotSize").value) : 0;
-  return { pnl, exit };
+  return { pnl, exit, manual: manual !== "" };
 }
 function preview() {
   const { pnl, exit } = compute();
@@ -137,21 +167,22 @@ function formPage() {
   const t = trades.find(x => x.id === editId);
   if (t) {
     F.forEach(f => { const k = { tradeDate: "date", direction: "direction" }[f] || f; if (f !== "pnlManual") $(f).value = t[k] ?? ""; });
+    if (t.manual) $("pnlManual").value = t.pnl; // on remet le résultat saisi à la main
     $("formTitle").textContent = "Modifier le trade"; $("saveTrade").textContent = "Enregistrer les modifications";
   }
   $("tradeForm").addEventListener("input", preview); preview();
   $("tradeForm").addEventListener("submit", e => {
     e.preventDefault();
-    const { pnl, exit } = compute();
+    const { pnl, exit, manual } = compute();
     if (pnl === null) return alert("Paire non reconnue pour le calcul automatique : entrez le résultat manuel ($).");
     const trade = {
       id: editId || Date.now(), date: $("tradeDate").value, pair: $("pair").value.toUpperCase(), direction: $("direction").value,
       entry: $("entry").value, exit, stopLoss: $("stopLoss").value, takeProfit: $("takeProfit").value,
-      risk: +$("risk").value, lotSize: +$("lotSize").value, pnl: Math.round(pnl * 100) / 100, status: statusOf(exit, pnl),
+      risk: +$("risk").value, lotSize: +$("lotSize").value, pnl: Math.round(pnl * 100) / 100, status: statusOf(exit, pnl), manual,
       timeframe: $("timeframe").value, session: $("session").value, emotion: $("emotion").value, strategy: $("strategy").value
     };
     trades = editId ? trades.map(x => x.id === editId ? trade : x) : [...trades, trade];
-    save(); location.href = "historique.html";
+    save(); go("historique.html");
   });
 }
 
@@ -167,13 +198,41 @@ function history() {
   ["searchTrade", "filterStatus", "filterPeriod"].forEach(i => $(i).addEventListener("input", draw)); draw();
   $("exportCSV").onclick = () => {
     if (!trades.length) return alert("Aucun trade à exporter.");
-    const h = ["Date", "Paire", "Direction", "Entrée", "Sortie", "Stop Loss", "Take Profit", "Risque", "Résultat", "Statut"];
-    const r = trades.map(t => [t.date, t.pair, t.direction, t.entry, t.exit, t.stopLoss, t.takeProfit, t.risk, t.pnl, t.status]);
+    const h = ["Date", "Paire", "Direction", "Entrée", "Sortie", "Stop Loss", "Take Profit", "Risque", "Résultat", "R", "Statut"];
+    const r = trades.map(t => [t.date, t.pair, t.direction, t.entry, t.exit, t.stopLoss, t.takeProfit, t.risk, t.pnl, rMult(t)?.toFixed(2) ?? "", t.status]);
     const csv = [h, ...r].map(x => x.map(v => `"${String(v ?? "").replace(/"/g, '""')}"`).join(";")).join("\n");
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" }));
     a.download = "altest-journal.csv"; a.click();
   };
+  $("backupBtn").onclick = backup;
+  $("restoreBtn").onclick = () => $("restoreFile").click();
+  $("restoreFile").onchange = e => { restore(e.target.files[0]); e.target.value = ""; };
+}
+
+/* ===== 7 bis. SAUVEGARDE / RESTAURATION (fichier JSON) ===== */
+async function backup() {
+  await loadGallery();
+  const data = { app: "ALT-TEST", version: 1, date: new Date().toISOString(), initialBalance, trades,
+    notes: localStorage.getItem("tradingNotes") || "", gallery };
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(data)], { type: "application/json" }));
+  a.download = `altest-sauvegarde-${today()}.json`; a.click();
+}
+function restore(file) {
+  if (!file) return;
+  const r = new FileReader();
+  r.onload = async () => {
+    let d;
+    try { d = JSON.parse(r.result); } catch { return alert("Fichier invalide."); }
+    if (d.app !== "ALT-TEST" || !Array.isArray(d.trades)) return alert("Ce fichier n'est pas une sauvegarde ALT-TEST.");
+    if (!confirm(`Remplacer vos données actuelles par cette sauvegarde (${d.trades.length} trades) ?`)) return;
+    trades = d.trades; initialBalance = Number(d.initialBalance) || 0; save();
+    localStorage.setItem("tradingNotes", d.notes || "");
+    await store("readwrite", s => { s.clear(); (d.gallery || []).forEach(g => s.put(g)); });
+    alert("Sauvegarde restaurée !"); init();
+  };
+  r.readAsText(file);
 }
 
 /* ===== 8. ANALYSE ===== */
@@ -235,8 +294,14 @@ function drawGallery() {
   }).join("") || `<p class="empty">Aucune affiche publiée.</p>`;
 }
 function calendarPage() {
-  $("prevM").onclick = () => { cur.setMonth(cur.getMonth() - 1); calendar(); };
-  $("nextM").onclick = () => { cur.setMonth(cur.getMonth() + 1); calendar(); };
+  const slideMonth = step => {
+    cur.setMonth(cur.getMonth() + step); calendar();
+    const g = $("calendarGrid"); g.classList.remove("from-l", "from-r");
+    void g.offsetWidth; // relance l'animation
+    g.classList.add(step > 0 ? "from-r" : "from-l");
+  };
+  $("prevM").onclick = () => slideMonth(-1);
+  $("nextM").onclick = () => slideMonth(1);
   $("galTrade").innerHTML = `<option value="">Aucun</option>` + [...trades].sort((a, b) => b.date.localeCompare(a.date))
     .map(t => `<option value="${t.id}">${esc(t.pair)} · ${t.date} · ${t.direction}</option>`).join("");
   $("galForm").addEventListener("submit", e => {
@@ -248,7 +313,7 @@ function calendarPage() {
     });
   });
   $("gallery").addEventListener("click", e => {
-    const id = Number(e.target.dataset.gal); if (!id) return;
+    const id = Number(e.target.dataset.gal); if (!id || !confirm("Supprimer cette affiche ?")) return;
     store("readwrite", s => s.delete(id)).then(() => { gallery = gallery.filter(g => g.id !== id); drawGallery(); });
   });
   calendar(); loadGallery().then(drawGallery);
